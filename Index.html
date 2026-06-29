@@ -38,5 +38,60 @@
     <canvas id="gameCanvas" width="400" height="500"></canvas>
     <div class="info">Tap screen to fly</div>
 
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Bird elements
+        let birdY = 250;
+        let birdX = 50;
+        let gravity = 0.4;
+        let velocity = 0;
+        let birdSize = 20;
+
+        // Game loop
+        function update() {
+            velocity += gravity;
+            birdY += velocity;
+
+            // Canvas boundaries
+            if (birdY > canvas.height - birdSize) {
+                birdY = canvas.height - birdSize;
+                velocity = 0;
+            }
+            if (birdY < 0) {
+                birdY = 0;
+                velocity = 0;
+            }
+
+            // Draw everything
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Neon Bird
+            ctx.fillStyle = "#00ffcc";
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = "#00ffcc";
+            ctx.fillRect(birdX, birdY, birdSize, birdSize);
+            ctx.shadowBlur = 0; // reset
+
+            requestAnimationFrame(update);
+        }
+
+        // Fly action
+        function fly() {
+            velocity = -7;
+        }
+
+        // Controls
+        window.addEventListener("keydown", (e) => {
+            if (e.code === "Space") fly();
+        });
+        canvas.addEventListener("touchstart", fly);
+        canvas.addEventListener("mousedown", fly);
+
+        update();
+    </script>
+
 </body>
 </html>
+
