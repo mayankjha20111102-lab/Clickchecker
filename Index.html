@@ -19,6 +19,12 @@
         h1 {
             color: #00ffcc;
             text-shadow: 0 0 10px #00ffcc;
+            margin-bottom: 5px;
+        }
+        #scoreBoard {
+            font-size: 24px;
+            color: #ffff00;
+            text-shadow: 0 0 10px #ffff00;
             margin-bottom: 10px;
         }
         #gameCanvas {
@@ -35,63 +41,155 @@
 <body>
 
     <h1>CLICKCHECKERS</h1>
+    <div id="scoreBoard">Score: <span id="score">0</span></div>
     <canvas id="gameCanvas" width="400" height="500"></canvas>
     <div class="info">Tap screen to fly</div>
 
     <script>
         const canvas = document.getElementById("gameCanvas");
         const ctx = canvas.getContext("2d");
+        const scoreDisplay = document.getElementById("score");
 
-        // Bird elements
+        // Game states
         let birdY = 250;
         let birdX = 50;
         let gravity = 0.4;
         let velocity = 0;
         let birdSize = 20;
+        let score = 0;
+        let gameOver = false;
+
+        // Pipes array
+        let pipes = [];
+        let pipeWidth = 50;
+        let pipeGap = 120;
+        let pipeSpeed = 2;
+        let frameCount = 0;
+
+        function spawnPipe() {
+            let minHeight = 50;
+            let maxHeight = canvas.height - pipeGap - 50;
+            let height = Math.floor(Math.random() * (maxHeight - minHeight + 1)) + minHeight;
+            
+            pipes.push({
+                x: canvas.width,
+                top: height,
+                bottom: canvas.height - height - pipeGap,
+                passed: false
+            });
+        }
+
+        function resetGame() {
+            birdY = 250;
+            velocity = 0;
+            pipes = [];
+            score = 0;
+            scoreDisplay.innerText = score;
+            gameOver = false;
+            frameCount = 0;
+        }
 
         // Game loop
         function update() {
+            if (gameOver) {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "#ff007f";
+                ctx.font = "30px sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
+                ctx.font = "18px sans-serif";
+                ctx.fillStyle = "#fff";
+                ctx.fillText("Tap to Restart", canvas.width / 2, canvas.height / 2 + 40);
+                requestAnimationFrame(update);
+                return;
+            }
+
+            frameCount++;
+            if (frameCount % 120 === 0) {
+                spawnPipe();
+            }
+
             velocity += gravity;
             birdY += velocity;
 
-            // Canvas boundaries
-            if (birdY > canvas.height - birdSize) {
-                birdY = canvas.height - birdSize;
-                velocity = 0;
-            }
-            if (birdY < 0) {
-                birdY = 0;
-                velocity = 0;
+            // Boundaries check
+            if (birdY > canvas.height - birdSize || birdY < 0) {
+                gameOver = true;
             }
 
-            // Draw everything
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // Draw Neon Bird
+            // Draw Bird
             ctx.fillStyle = "#00ffcc";
             ctx.shadowBlur = 10;
             ctx.shadowColor = "#00ffcc";
             ctx.fillRect(birdX, birdY, birdSize, birdSize);
-            ctx.shadowBlur = 0; // reset
+            ctx.shadowBlur = 0;
+
+            // Move and draw pipes
+            for (let i = pipes.length - 1; i >= 0; i--) {
+                pipes[i].x -= pipeSpeed;
+
+                // Neon Pink Pipes
+                ctx.fillStyle = "#ff007f";
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = "#ff007f";
+                
+                // Top pipe
+                ctx.fillRect(pipes[i].x, 0, pipeWidth, pipes[i].top);
+                // Bottom pipe
+                ctx.fillRect(pipes[i].x, canvas.height - pipes[i].bottom, pipeWidth, pipes[i].bottom);
+                ctx.shadowBlur = 0;
+
+                // Collision detection
+                if (
+                    birdX + birdSize > pipes[i].x &&
+                    birdX < pipes[i].x + pipeWidth &&
+                    (birdY < pipes[i].top || birdY + birdSize > canvas.height - pipes[i].bottom)
+                ) {
+                    gameOver = true;
+                }
+
+                // Score check
+                if (!pipes[i].passed && pipes[i].x + pipeWidth < birdX) {
+                    score++;
+                    scoreDisplay.innerText = score;
+                    pipes[i].passed = true;
+                }
+
+                // Remove off-screen pipes
+                if (pipes[i].x + pipeWidth < 0) {
+                    pipes.splice(i, 1);
+                }
+            }
 
             requestAnimationFrame(update);
         }
 
-        // Fly action
-        function fly() {
-            velocity = -7;
+        function action() {
+            if (gameOver) {
+                resetGame();
+            } else {
+                velocity = -6.5;
+            }
         }
 
-        // Controls
+        // Event listeners
         window.addEventListener("keydown", (e) => {
-            if (e.code === "Space") fly();
+            if (e.code === "Space" || e.code === "ArrowUp") action();
         });
-        canvas.addEventListener("touchstart", fly);
-        canvas.addEventListener("mousedown", fly);
+        canvas.addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            action();
+        });
+        canvas.addEventListener("mousedown", action);
 
+        spawnPipe();
         update();
     </script>
 
 </body>
 </html>
+
 
